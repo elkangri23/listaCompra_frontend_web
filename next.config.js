@@ -20,6 +20,34 @@ const connectSrc = ["'self'", 'https://listacompra.laurafernandezenfermeria.com'
   .filter((value, index, array) => array.indexOf(value) === index)
   .join(' ');
 
+// CSP por entorno: en producción se eliminan los permisos innecesarios de
+// desarrollo (unsafe-eval del fast-refresh de webpack, cdn.tailwindcss.com).
+// Se mantiene 'unsafe-inline' en script-src porque el bootstrap de Next
+// usa scripts inline si no hay CSP con nonces por middleware.
+const isDev = process.env.NODE_ENV !== 'production';
+const scriptSrcExpr = [
+  "'self'",
+  isDev ? "'unsafe-eval' 'unsafe-inline' cdn.tailwindcss.com" : "'unsafe-inline'",
+  'https://challenges.cloudflare.com',
+]
+  .filter(Boolean)
+  .join(' ');
+const connectSrcExpr = isDev
+  ? `${connectSrc} ws://localhost:* http://localhost:*`
+  : connectSrc;
+const csp = [
+  `default-src 'self'`,
+  `connect-src ${connectSrcExpr}`,
+  `script-src ${scriptSrcExpr}`,
+  `frame-src 'self' https://challenges.cloudflare.com`,
+  `style-src 'self' 'unsafe-inline' fonts.googleapis.com`,
+  `img-src 'self' data: lh3.googleusercontent.com`,
+  `font-src 'self' fonts.gstatic.com`,
+  `object-src 'none'`,
+  `frame-ancestors 'none'`,
+  ...(isDev ? [] : ['upgrade-insecure-requests']),
+].join('; ');
+
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ['next-auth', '@auth/core'],
@@ -33,8 +61,19 @@ const nextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value:
-              `default-src 'self'; connect-src ${connectSrc}; script-src 'self' 'unsafe-eval' 'unsafe-inline' cdn.tailwindcss.com https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' fonts.googleapis.com; img-src 'self' data: lh3.googleusercontent.com; font-src 'self' fonts.gstatic.com; object-src 'none'; frame-ancestors 'none';`,
+            value: csp,
+          },
+          ...(isDev
+            ? []
+            : [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: 'max-age=31536000; includeSubDomains',
+                },
+              ]),
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
           },
           {
             key: 'Referrer-Policy',
