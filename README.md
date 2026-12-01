@@ -2,6 +2,10 @@
 
 **Sistema frontend moderno y escalable** construido con **Next.js 15**, **TypeScript** y **CSS modular** siguiendo **arquitectura limpia** y **principios SOLID**.
 
+**Demo en vivo: <https://listacompra.laurafernandezenfermeria.com/>**
+
+![La landing de ListaCompra: «La lista de la compra, por fin en común», con el acceso a registro e inicio de sesión](docs/capturas/landing.png)
+
 ---
 
 ## ⚠️ REGLAS DE DESARROLLO OBLIGATORIAS
